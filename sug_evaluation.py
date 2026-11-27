@@ -235,7 +235,10 @@ def layering_optimum_table(n: int = 14, deg: float = 1.6, seeds=C.EXACT_SEEDS + 
         for seed in seeds:
             inst = S.make_plan(n, deg, 0, seed)
             prop = A.proper_graph(n, inst.edges, make_layers(n, inst.edges, layering))
-            opt += A.exact_crossings(prop, C.EXACT_TIME_LIMIT).crossings
+            ex = A.exact_crossings(prop, C.EXACT_TIME_LIMIT)
+            if ex.status != "optimal":
+                raise RuntimeError("Kreuzungs-Optimum innerhalb der Zeitgrenze nicht bewiesen")
+            opt += ex.crossings
             bary += A.minimize_crossings(prop, A.initial_layers(prop, 1000 * seed), "bary", 12).crossings
             dummies += prop.total - n
         rows.append({"layering": layering, "n": n, "deg": deg, "plans": len(seeds), "opt": opt, "bary12": bary, "dummies": dummies})
@@ -260,7 +263,10 @@ def breaker_table(n: int = 24, deg: float = 2.2, flips=BREAKER_FLIPS, seeds=C.SW
             if A.is_acyclic(n, inst.edges):
                 continue
             used += 1
-            opt.append(A.min_feedback_arcs(n, inst.edges, C.EXACT_TIME_LIMIT)[0])
+            kleinste, zustand = A.min_feedback_arcs(n, inst.edges, C.EXACT_TIME_LIMIT)
+            if zustand != "optimal":
+                raise RuntimeError("Kleinste Kreisbrecher-Menge innerhalb der Zeitgrenze nicht bewiesen")
+            opt.append(kleinste)
             for key in ("els", "dfs"):
                 feedback, dag = break_cycles(n, inst.edges, key)
                 prop = A.proper_graph(n, dag, make_layers(n, dag, "span"))

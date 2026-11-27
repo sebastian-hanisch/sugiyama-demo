@@ -132,7 +132,7 @@ def min_feedback_arcs(n: int, edges, time_limit: float = 30.0) -> tuple[int | No
         else:                           # vorwärts, wenn u vor v steht, also x_vu = 0: Kosten x_vu
             c[idx[(v, u)]] += 1
     cons = [LinearConstraint(coo_matrix((vals, (rows, cols)), shape=(max(r, 1), nv)).tocsr(), lo or [0], hi or [1])] if r else []
-    res = milp(c, constraints=cons, integrality=np.ones(nv), bounds=Bounds(0, 1), options={"time_limit": time_limit})
+    res = milp(c, constraints=cons, integrality=np.ones(nv), bounds=Bounds(0, 1), options={"mip_rel_gap": 0.0, "time_limit": time_limit})
     return (round(res.fun + const) if res.x is not None else None), _status_text(res)
 
 
@@ -532,7 +532,7 @@ def exact_crossings(prop: Proper, time_limit: float = 30.0) -> Exact:
     integrality = np.zeros(nv)
     integrality[:n_order] = 1
     matrix = coo_matrix((vals, (rows, cols)), shape=(r, nv)).tocsr() if r else None
-    res = milp(obj, constraints=[LinearConstraint(matrix, lo, hi)] if matrix is not None else [], integrality=integrality, bounds=Bounds(0, 1), options={"time_limit": time_limit})
+    res = milp(obj, constraints=[LinearConstraint(matrix, lo, hi)] if matrix is not None else [], integrality=integrality, bounds=Bounds(0, 1), options={"mip_rel_gap": 0.0, "time_limit": time_limit})
     status = _status_text(res)
     if res.x is None:
         return Exact(None, None, status, nv)
